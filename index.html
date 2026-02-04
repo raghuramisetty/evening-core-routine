@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evening Core Hub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap');
+        body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+        
+        /* General UI */
+        .progress-ring__circle { transition: stroke-dashoffset 0.35s; transform: rotate(-90deg); transform-origin: 50% 50%; }
+        
+        /* Voice Pulse */
+        .speaking { animation: pulseBlue 1.5s infinite; color: #6366f1; }
+        @keyframes pulseBlue { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+
+        /* GIF Container Styles */
+        .visual-stage {
+            background-color: #1e293b; /* Slate 800 */
+            border-radius: 0.75rem;
+            overflow: hidden;
+            position: relative;
+        }
+        .visual-stage img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain; /* Keeps aspect ratio */
+        }
+        .placeholder-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #64748b;
+            font-size: 0.8rem;
+            text-align: center;
+            width: 100%;
+            padding: 0 10px;
+        }
+
+        /* Disclaimer Modal Transition */
+        #disclaimer-modal { transition: opacity 0.3s ease-out; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen pb-20">
+
+    <!-- DISCLAIMER MODAL -->
+    <div id="disclaimer-modal" class="fixed inset-0 bg-slate-900/95 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-slate-700 p-6 rounded-2xl max-w-sm w-full text-center shadow-2xl relative overflow-hidden">
+            <!-- Decorative Glow -->
+            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-indigo-500 to-purple-500"></div>
+            
+            <div class="w-14 h-14 bg-indigo-900/50 rounded-full flex items-center justify-center mx-auto mb-5 text-indigo-400 border border-indigo-500/20">
+                <i class="fas fa-moon text-2xl"></i>
+            </div>
+            
+            <h2 class="text-xl font-bold text-white mb-2">Evening Protocol</h2>
+            
+            <div class="text-slate-300 text-sm mb-8 leading-relaxed space-y-3">
+                <p>For optimal sleep quality and digestion, please time this routine carefully:</p>
+                <div class="bg-slate-900/50 rounded-lg p-3 text-left border border-slate-700/50">
+                    <div class="flex items-start gap-3 mb-2">
+                        <i class="fas fa-utensils text-indigo-400 mt-1"></i>
+                        <span>Wait <strong>1–2 hours</strong> after your last meal.</span>
+                    </div>
+                    <div class="flex items-start gap-3">
+                        <i class="fas fa-bed text-indigo-400 mt-1"></i>
+                        <span>Finish at least <strong>60 mins</strong> before bed.</span>
+                    </div>
+                </div>
+            </div>
+            
+            <button onclick="closeDisclaimer()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3.5 rounded-xl transition shadow-lg shadow-indigo-900/20 active:scale-95">
+                I Understand, Let's Start
+            </button>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="max-w-md mx-auto px-4 h-16 flex items-center justify-between">
+            <div class="font-bold text-lg flex items-center gap-2">
+                <div class="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center text-white text-xs">
+                    <i class="fas fa-moon"></i>
+                </div>
+                <span>Evening Core Hub</span>
+            </div>
+            <div class="text-xs text-slate-400 font-mono">v4.3</div>
+        </div>
+    </header>
+
+    <main class="max-w-md mx-auto p-4">
+
+        <!-- TIMER CARD -->
+        <div class="bg-slate-900 text-white rounded-2xl p-6 shadow-xl text-center relative overflow-hidden">
+            
+            <!-- Top Status Bar -->
+            <div class="flex justify-between items-center mb-4 relative z-10">
+                <div class="text-xs font-bold text-slate-400 tracking-widest">ROUTINE</div>
+                <div id="status-badge" class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-700 text-slate-300">STOPPED</div>
+            </div>
+
+            <!-- GIF DISPLAY AREA -->
+            <div class="visual-stage h-56 mb-6 border border-slate-700 relative z-10">
+                <!-- Image tag with error handler -->
+                <img id="exercise-image" src="" alt="Exercise Demo" style="display: none;" onerror="this.style.display='none'; document.getElementById('visual-placeholder').style.display='block';">
+                
+                <!-- Fallback text -->
+                <div id="visual-placeholder" class="placeholder-text">
+                    <i class="fas fa-image text-2xl mb-2 block"></i>
+                    <span id="placeholder-label">Visual Area</span>
+                </div>
+            </div>
+
+            <!-- Timer Ring -->
+            <div class="relative w-40 h-40 mx-auto mb-4 z-10">
+                <svg class="w-full h-full" viewBox="0 0 120 120">
+                    <circle class="text-slate-700" stroke-width="6" stroke="currentColor" fill="transparent" r="54" cx="60" cy="60" />
+                    <circle id="progress-ring" class="progress-ring__circle text-indigo-500" stroke-width="6" stroke-linecap="round" stroke="currentColor" fill="transparent" r="54" cx="60" cy="60" stroke-dasharray="339.29" stroke-dashoffset="339.29" />
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                    <span id="timer-display" class="text-4xl font-black tabular-nums tracking-tighter">00:00</span>
+                    <div class="flex flex-col mt-1">
+                        <span class="text-[10px] uppercase text-slate-500 font-bold">Next</span>
+                        <span id="next-exercise" class="text-xs text-indigo-300 truncate max-w-[100px]">Start</span>
+                    </div>
+                </div>
+            </div>
+
+            <h2 id="current-exercise" class="text-xl font-bold mb-1 h-12 flex items-center justify-center px-2 leading-tight">Ready?</h2>
+            
+            <!-- Buttons -->
+            <div class="grid grid-cols-4 gap-2 mb-4 mt-2 relative z-10">
+                <button onclick="prevStep()" id="btn-prev" class="bg-slate-700 hover:bg-slate-600 py-3 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed" title="Previous"><i class="fas fa-step-backward"></i></button>
+                <button onclick="toggleTimer()" id="btn-toggle" class="bg-indigo-600 hover:bg-indigo-500 py-3 rounded-lg text-lg transition shadow-lg shadow-indigo-900/50" title="Play/Pause"><i class="fas fa-play"></i></button>
+                <button onclick="skipStep()" id="btn-skip" class="bg-slate-700 hover:bg-slate-600 py-3 rounded-lg transition" title="Next"><i class="fas fa-step-forward"></i></button>
+                <button onclick="resetTimer()" id="btn-reset" class="bg-slate-700 hover:bg-slate-600 py-3 rounded-lg transition" title="Reset"><i class="fas fa-redo"></i></button>
+            </div>
+
+            <div class="flex justify-center gap-6 text-xs text-slate-400 relative z-10">
+                <button onclick="toggleSound()" id="btn-sound"><i class="fas fa-volume-up"></i> Sound On</button>
+                <button onclick="toggleVoice()" id="btn-voice"><i class="fas fa-microphone"></i> Voice On</button>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // =========================================================================
+        //  USER CONFIGURATION: GIF LIBRARY
+        // =========================================================================
+        
+        const gifLibrary = {
+            "Get Ready":         "https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjExdWthYnFpM2tuaDYzOGd1dHBhOXNqbnBsZmpxZ2J4NTJiOGszM3piNCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/hqsrF8y3F8LYBkWWsU/giphy.gif",
+            
+            "Cat-Cow Stretch":   "https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjExeHNrcmRzd2RicXJnaGR1amNjbGdiMmIzNnFkdjd5NnNuaXMzanltZyZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/JdtyfG3ZSE8iOlDs64/giphy.gif",
+            
+            "Bird-Dog":          "https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExNzY3bzE0aWR6d3FpbDZyMWR6ZHFhdXk3OXQzOTI1a2h5dmswc214eiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/dZ8TmzFGtr1UP9mZWI/giphy.gif",
+            
+            "Glute Bridges":     "https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExZ2p2Z20yMDFqejI3M2M4eDZoa3VleGo5dmo0eGUzMXRtYmhvb2tmbiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/oOGc4pXsX22XjE2eTA/giphy.gif",
+            
+            "Inchworm Walkouts": "https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjExZ3p4NjJtdHN2eDdrMjBrcmkxc3ZqdXdxN3pzdnFqdWpkNnM3NG1meCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/vRJWQkV1MdoubEMcSL/giphy.gif",
+            
+            "Bear Plank Taps":   "https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExMzFwMjNveTBkY3c3ajR2ZDZ3cHN2cWpkaHFianJnM3Z6YnVwMTIzeiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/8rBSSKtPAq4qayRV2R/giphy.gif",
+            
+            "Dead Bug":          "https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExamQ1YWhua2kwcnY4OGZ3bGllZnB1Mjc4ZThyenBwZ2VvbTlmeW8wNCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/Rih75Cs5BrWhdJIGmu/giphy.gif",
+            
+            "Slow Mtn Climbers": "https://media4.giphy.com/media/v1.Y2lkPTc5MGI3NjExaWF4MWN6a3ZkZGxlZWNrOWtidnNqejB4eW5peGdmbDNucXgxdnBzZyZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/5Sg4FVGjzdPaU5nBxy/giphy.gif",
+            
+            "Side Planks":       "https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExZjV2Z2JuZmp5c240Nmxucm9nNGp3bzQ1ZGJhbnUyd3Q1cDhtcGpoNiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/XcvCoZVfzREZ0XUsRF/giphy.gif",
+            
+            "Hollow Body Hold":  "PASTE_LINK_HERE", // No link provided yet
+            
+            "Rest":              "https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjExdHA1eGV0Ym16ZzBiYmEzMWxsODMzZGd5cmJpejNscXh2dG11NnYwdiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/3vNXnVpE4RK1s1Wjm4/giphy.gif",
+            
+            "Rest & Water":      "https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjExbG5idTl1a2s0dm8yaGQ4Nmp2eXg2amFwcDRwdTdjNW9tYjB6M25xdSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/UtiQe6DIAc2vM7m4vp/giphy.gif",
+
+            "Done":              "https://media4.giphy.com/media/v1.Y2lkPTc5MGI3NjExZHp2N2JqZ2hjNmQ3OWx3cHhwNzBnMGd0cmNzYzZyeXRybG5pZWJ6ZSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/XXwpyev4KbURIVNQOf/giphy.gif"
+        };
+
+        // =========================================================================
+
+        // --- TIMER DATA ---
+        const routine = [
+            { name: "Get Ready", duration: 5, type: "prep" },
+            { name: "Cat-Cow Stretch", duration: 60, type: "warmup" },
+            { name: "Bird-Dog", duration: 60, type: "warmup" },
+            { name: "Glute Bridges", duration: 60, type: "warmup" },
+            // R1
+            { name: "Inchworm Walkouts", duration: 45, type: "work" }, { name: "Rest", duration: 15, type: "rest" },
+            { name: "Bear Plank Taps", duration: 45, type: "work" }, { name: "Rest", duration: 15, type: "rest" },
+            { name: "Dead Bug", duration: 45, type: "work" }, { name: "Rest", duration: 15, type: "rest" },
+            { name: "Slow Mtn Climbers", duration: 45, type: "work" }, { name: "Rest", duration: 15, type: "rest" },
+            { name: "Side Planks", duration: 45, type: "work" },
+            // R2
+            { name: "Rest & Water", duration: 60, type: "rest" },
+            { name: "Inchworm Walkouts", duration: 45, type: "work" }, { name: "Rest", duration: 15, type: "rest" },
+            { name: "Bear Plank Taps", duration: 45, type: "work" }, { name: "Rest", duration: 15, type: "rest" },
+            { name: "Dead Bug", duration: 45, type: "work" }, { name: "Rest", duration: 15, type: "rest" },
+            { name: "Slow Mtn Climbers", duration: 45, type: "work" }, { name: "Rest", duration: 15, type: "rest" },
+            { name: "Side Planks", duration: 45, type: "work" },
+            { name: "Done", duration: 0, type: "finish" }
+        ];
+
+        // --- TIMER STATE & GLOBALS ---
+        let state = { index: 0, timeLeft: routine[0].duration, isRunning: false, sound: true, voice: true, interval: null };
+        let audioCtx = null;
+        let synthesisVoice = null;
+        
+        // --- DOM ---
+        const els = {
+            display: document.getElementById('timer-display'),
+            current: document.getElementById('current-exercise'),
+            next: document.getElementById('next-exercise'),
+            ring: document.getElementById('progress-ring'),
+            toggle: document.getElementById('btn-toggle'),
+            badge: document.getElementById('status-badge'),
+            sound: document.getElementById('btn-sound'),
+            voice: document.getElementById('btn-voice'),
+            img: document.getElementById('exercise-image'),
+            placeholder: document.getElementById('visual-placeholder'),
+            label: document.getElementById('placeholder-label'),
+            prev: document.getElementById('btn-prev')
+        };
+        
+        const radius = els.ring.r.baseVal.value;
+        const circ = radius * 2 * Math.PI;
+        els.ring.style.strokeDasharray = `${circ} ${circ}`;
+
+        // --- Disclaimer Logic ---
+        function closeDisclaimer() {
+            const modal = document.getElementById('disclaimer-modal');
+            modal.style.opacity = '0';
+            setTimeout(() => modal.style.display = 'none', 300);
+            
+            // Wake up audio context on this user interaction
+            initAudio();
+        }
+
+        // --- VISUAL LOGIC ---
+        function updateImage(name) {
+            let foundLink = gifLibrary[name];
+            
+            // Fallback for generic rests
+            if (!foundLink && (name.includes("Rest") || name.includes("Water"))) {
+                foundLink = gifLibrary["Rest"];
+                if (name.includes("Water") && gifLibrary["Rest & Water"]) {
+                     foundLink = gifLibrary["Rest & Water"];
+                }
+            }
+
+            if (foundLink && foundLink !== "PASTE_LINK_HERE") {
+                els.img.src = foundLink;
+                els.img.style.display = "block";
+                els.placeholder.style.display = "none";
+            } else {
+                els.img.style.display = "none";
+                els.placeholder.style.display = "block";
+                els.label.textContent = name;
+            }
+        }
+
+        // --- HELPERS ---
+        function updateUI() {
+            const step = routine[state.index];
+            const m = Math.floor(state.timeLeft / 60);
+            const s = state.timeLeft % 60;
+            els.display.textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
+            
+            // Progress Ring
+            const offset = circ - (state.timeLeft / step.duration) * circ;
+            els.ring.style.strokeDashoffset = offset;
+            
+            els.current.textContent = step.name;
+            els.badge.textContent = step.type.toUpperCase();
+            
+            // Color logic
+            const color = step.type === 'work' ? '#6366f1' : (step.type === 'rest' ? '#10b981' : '#f59e0b');
+            els.ring.style.color = color;
+            els.badge.style.color = color;
+
+            if (state.index < routine.length - 1) els.next.textContent = routine[state.index + 1].name;
+            else els.next.textContent = "Done";
+
+            // Trigger Image Update
+            updateImage(step.name);
+
+            // Toggle Previous button
+            els.prev.disabled = state.index === 0;
+            if(state.index === 0) els.prev.classList.add('opacity-50', 'cursor-not-allowed');
+            else els.prev.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
+
+        // --- Audio: Safe Initialization ---
+        function initAudio() {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+            } catch (e) {
+                console.warn("Audio Context failed to initialize", e);
+            }
+        }
+
+        function loadVoices() {
+            try {
+                const voices = window.speechSynthesis.getVoices();
+                synthesisVoice = voices.find(voice => voice.name.includes('Google US English')) || 
+                               voices.find(voice => voice.name.includes('English United States')) ||
+                               voices.find(voice => voice.lang.includes('en-US')) ||
+                               voices[0];
+            } catch(e) { console.warn("Voice load fail", e); }
+        }
+        
+        if ('speechSynthesis' in window) {
+            loadVoices();
+            if (window.speechSynthesis.onvoiceschanged !== undefined) {
+                window.speechSynthesis.onvoiceschanged = loadVoices;
+            }
+        }
+
+        function speak(text) {
+            if (!state.voice || !('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const msg = new SpeechSynthesisUtterance(text);
+            if(synthesisVoice) msg.voice = synthesisVoice;
+            msg.rate = 1.1; 
+            els.voice.classList.add('speaking');
+            msg.onend = () => els.voice.classList.remove('speaking');
+            window.speechSynthesis.speak(msg);
+        }
+
+        function beep(type) {
+            if (!state.sound || !audioCtx) return;
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type === 'end' ? 'sine' : 'triangle';
+                osc.frequency.value = type === 'end' ? 880 : 440;
+                gain.gain.value = 0.1;
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.15);
+            } catch (e) {}
+        }
+
+        function tick() {
+            // 5 second warning
+            if (state.timeLeft === 5 && state.index < routine.length - 1) {
+                const nextStep = routine[state.index + 1];
+                speak(nextStep.type === 'rest' ? "Rest in 5" : `${nextStep.name} in 5`);
+            }
+            // 3-2-1
+            if (state.timeLeft <= 3 && state.timeLeft > 0) beep('tick');
+
+            if (state.timeLeft > 0) {
+                state.timeLeft--;
+                updateUI();
+            } else {
+                nextStep();
+            }
+        }
+
+        function nextStep() {
+            beep('end');
+            if (state.index < routine.length - 1) {
+                state.index++;
+                state.timeLeft = routine[state.index].duration;
+                updateUI();
+                
+                const step = routine[state.index];
+                if (step.type === 'rest') speak("Rest now");
+                else speak("Start " + step.name);
+            } else {
+                state.isRunning = false;
+                clearInterval(state.interval);
+                speak("Workout Complete");
+                els.toggle.innerHTML = '<i class="fas fa-check"></i>';
+                els.badge.textContent = "COMPLETE";
+            }
+        }
+
+        // --- CONTROLS ---
+        function toggleTimer() {
+            if (state.isRunning) {
+                state.isRunning = false;
+                clearInterval(state.interval);
+                els.toggle.innerHTML = '<i class="fas fa-play"></i>';
+                els.badge.textContent = "PAUSED";
+                window.speechSynthesis.cancel();
+            } else {
+                state.isRunning = true;
+                // Double check audio is awake
+                initAudio();
+                
+                // If start of step, announce
+                if (state.timeLeft === routine[state.index].duration) {
+                    speak("Start " + routine[state.index].name);
+                }
+                
+                state.interval = setInterval(tick, 1000);
+                els.toggle.innerHTML = '<i class="fas fa-pause"></i>';
+                els.badge.textContent = routine[state.index].type.toUpperCase();
+            }
+        }
+
+        function skipStep() {
+            if (state.isRunning) {
+                clearInterval(state.interval);
+                nextStep();
+                state.interval = setInterval(tick, 1000);
+            } else {
+                if (state.index < routine.length - 1) {
+                    state.index++;
+                    state.timeLeft = routine[state.index].duration;
+                    updateUI();
+                }
+            }
+        }
+
+        function prevStep() {
+            if (state.index > 0) {
+                if (state.interval) clearInterval(state.interval);
+                if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+                
+                state.index--;
+                state.timeLeft = routine[state.index].duration;
+                updateUI();
+                
+                if (state.isRunning) {
+                    const step = routine[state.index];
+                    if (step.type === 'rest') speak("Rest now");
+                    else speak("Start " + step.name);
+                    state.interval = setInterval(tick, 1000);
+                }
+            }
+        }
+
+        function resetTimer() {
+            state.isRunning = false;
+            clearInterval(state.interval);
+            state.index = 0;
+            state.timeLeft = routine[0].duration;
+            els.toggle.innerHTML = '<i class="fas fa-play"></i>';
+            els.badge.textContent = "READY";
+            updateUI();
+        }
+        
+        function toggleSound() { state.sound = !state.sound; els.sound.classList.toggle('text-slate-600'); }
+        function toggleVoice() { state.voice = !state.voice; els.voice.classList.toggle('text-slate-600'); if(state.voice) speak("Voice On"); }
+
+        // Init
+        updateUI();
+    </script>
+</body>
+</html>
